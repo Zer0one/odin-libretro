@@ -169,6 +169,8 @@ if(WIN32)
 	target_link_options(odin_libretro PRIVATE -static -static-libgcc -static-libstdc++)
 elseif(APPLE)
 	target_link_libraries(odin_libretro PRIVATE "-framework OpenGL")
+	# Only the libretro API is exported, as link.T does on Linux
+	target_link_options(odin_libretro PRIVATE "LINKER:-exported_symbol,_retro_*")
 else()
 	# libOpenGL (glvnd): the OpenGL functions alone, no GLX and no X11; the
 	# frontend's context, made with EGL or GLX, is the current one
