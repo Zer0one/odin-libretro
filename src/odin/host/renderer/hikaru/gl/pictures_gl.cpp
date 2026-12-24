@@ -500,7 +500,13 @@ GlDrawing::compose(const Compose &c, unsigned shown, const bool layers[2])
 void
 GlDrawing::present(PictureRect rect, unsigned window_w, unsigned window_h)
 {
+	/* The core has no window: the frontend is handed the picture itself,
+	 * and its context may have no framebuffer 0, as on macOS */
+#ifdef ODIN_LIBRETRO
+	(void)rect, (void)window_w, (void)window_h;
+#else
 	show_picture(rect, window_w, window_h);
+#endif
 	gl::check("a frame");
 }
 

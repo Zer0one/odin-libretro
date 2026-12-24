@@ -104,6 +104,14 @@ retro_hw_render_callback hw_render;
  * (Renderer, a core option taken when the content starts) */
 enum class Api { OPENGL, VULKAN };
 Api api = Api::OPENGL;
+
+/* The OpenGL asked for: 4.3, or the 4.1 macOS ends at, where the
+ * translucent fragments are peeled (gl::fragment_lists), as on the desktop */
+#ifdef __APPLE__
+constexpr unsigned GL_MINOR = 1;
+#else
+constexpr unsigned GL_MINOR = 3;
+#endif
 /* Vulkan: Odin's card on the device the core made through the frontend
  * (negotiation interface, vk_create_device2), the frontend's interface, and
  * an image for each of the frontend's sync indices that the
@@ -2152,7 +2160,7 @@ load_game(const retro_game_info *info)
 		} else {
 			hw_render.context_type = RETRO_HW_CONTEXT_OPENGL_CORE;
 			hw_render.version_major = 4;
-			hw_render.version_minor = 3;
+			hw_render.version_minor = GL_MINOR;
 			hw_render.depth = true;
 			hw_render.bottom_left_origin = true;
 		}
@@ -2165,8 +2173,8 @@ load_game(const retro_game_info *info)
 	};
 	if (!set_context(want_vulkan)) {
 		if (!set_context(!want_vulkan)) {
-			log(RETRO_LOG_ERROR, "the frontend gave neither Vulkan nor an OpenGL 4.3 core context\n");
-			message("Odin needs Vulkan 1.3 or OpenGL 4.3: set Settings > Drivers > Video to vulkan or glcore", 600);
+			log(RETRO_LOG_ERROR, "the frontend gave neither Vulkan nor an OpenGL 4.%u core context\n", GL_MINOR);
+			message("Odin needs Vulkan 1.3 or OpenGL 4." + std::to_string(GL_MINOR) + ": set Settings > Drivers > Video to vulkan or glcore", 600);
 			core.reset();
 			return false;
 		}
