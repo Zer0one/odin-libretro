@@ -22,6 +22,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "odin/common/stop_message.hpp"
 #include "odin/host/gfx/vk_common.hpp"
 
 #include <algorithm>
@@ -642,7 +643,7 @@ void
 Context::fatal(const char *what, VkResult result) const
 {
 	std::fprintf(stderr, "ERROR: vulkan: %s: %s (%d)\n", what, result_name(result), static_cast<int>(result));
-	std::abort();
+	stop_here((std::string("Vulkan: ") + what + ": " + result_name(result)).c_str());
 }
 
 /* What was sent of the frame is done: what waited for it goes. */

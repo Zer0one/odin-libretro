@@ -25,6 +25,7 @@
  * along with Valkyrie.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "odin/common/stop_message.hpp"
 #include "odin/host/renderer/hikaru/renderer.hpp"
 #include "odin/common/host_clock.hpp"
 #include "odin/machine/boards/hikaru/hikaru_gpu.hpp"
@@ -364,7 +365,7 @@ void
 Renderer::fatal(const char *what)
 {
 	std::fprintf(stderr, "renderer: %s\n", what);
-	std::abort();
+	stop_here(what);
 }
 
 } /* namespace odin */

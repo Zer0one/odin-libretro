@@ -29,8 +29,81 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#ifdef ODIN_LIBRETRO
+#include <csetjmp>
+#include <cstring>
+#include <exception>
+#include <string>
+#endif
 
 namespace odin {
+
+#ifdef ODIN_LIBRETRO
+/* In the libretro core the process is the frontend's: what stops Odin goes
+ * back to the last call of the core made through stoppable, on the same
+ * thread. A jump and not an exception: the machine stops in functions called
+ * from the code its processors are translated to, which an exception cannot
+ * unwind. No destructor runs on the way, so what was at work is not to be
+ * used nor destroyed after. */
+struct StopPoint {
+	std::jmp_buf back;
+	char text[1024];
+};
+inline thread_local StopPoint *stop_point = nullptr;
+
+/* With no unwinding on Windows (a null frame) and no signal mask elsewhere */
+#if defined(_WIN64)
+#define ODIN_SETJMP(back) _setjmp(back, nullptr)
+#define ODIN_LONGJMP(back) longjmp(back, 1)
+#elif defined(_WIN32)
+#define ODIN_SETJMP(back) setjmp(back)
+#define ODIN_LONGJMP(back) longjmp(back, 1)
+#else
+#define ODIN_SETJMP(back) _setjmp(back)
+#define ODIN_LONGJMP(back) _longjmp(back, 1)
+#endif
+
+/* Whether the work was done; if not, why it stopped */
+template <class Work>
+bool
+stoppable(Work &&work, std::string &why)
+{
+	StopPoint here;
+	StopPoint *const before = stop_point;
+
+	here.text[0] = 0;
+	if (ODIN_SETJMP(here.back)) {
+		stop_point = before;
+		why = here.text;
+		return false;
+	}
+	stop_point = &here;
+	try {
+		work();
+	} catch (const std::exception &error) {
+		stop_point = before;
+		why = error.what();
+		return false;
+	}
+	stop_point = before;
+	return true;
+}
+#endif
+
+/* The end of Odin, why already said on stderr: of the process, or in the
+ * libretro core of the work it was called for (stoppable) */
+[[noreturn]] inline void
+stop_here([[maybe_unused]] const char *text)
+{
+#ifdef ODIN_LIBRETRO
+	if (StopPoint *const point = stop_point) {
+		std::strncpy(point->text, text, sizeof(point->text) - 1);
+		point->text[sizeof(point->text) - 1] = 0;
+		ODIN_LONGJMP(point->back);
+	}
+#endif
+	std::abort();
+}
 
 /* What a board says when it cannot go on, before Odin quits (stop_fatal):
  * the application shows it to the player when it set where to */
@@ -54,7 +127,7 @@ stop_fatal(const char *fmt, ...)
 	std::fflush(stderr);
 	if (stop_message)
 		stop_message(text);
-	std::abort();
+	stop_here(text);
 }
 
 } /* namespace odin */

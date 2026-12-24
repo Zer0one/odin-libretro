@@ -30,6 +30,7 @@ The core is `build/odin_libretro.so` (`.dll` on Windows); `odin_libretro.info` g
 - The mesh programs (shaders) of a game are made ready before its first frame from the list Odin comes with (`system/odin/shaders/<game>.txt`) and the one kept as the game draws (`saves/odin/cache/shaders/<game>.txt`, with the driver's programs in `saves/odin/cache/programs`), as the desktop Odin keeps them, so the game stutters less the next time.
 - What the board keeps without power (its EEPROMs, backup RAM, Virtual-On's card) goes to `saves/odin/<game>`.
 - Save states work; a state loads only into the build of the core that made it.
+- An error the emulated machine or its drawing cannot go on from stops the game, not RetroArch: a message says why, the last picture stays, and Restart starts the game again. What the board keeps without power is then not saved for that session.
 
 ## Controls
 

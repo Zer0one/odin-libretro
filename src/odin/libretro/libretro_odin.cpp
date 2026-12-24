@@ -37,6 +37,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "libretro.h"
@@ -307,6 +308,9 @@ public:
 		std::unique_lock lock(m_mutex);
 		m_cv.wait(lock, [this] { return !m_busy; });
 	}
+	/* Why the frame it ran last stopped (stop_here), asked once; the thread
+	 * at rest */
+	std::optional<std::string> stopped() { return std::exchange(m_stopped, std::nullopt); }
 
 private:
 	void loop()
@@ -318,7 +322,9 @@ private:
 				return;
 			m_go = false;
 			lock.unlock();
-			m_step();
+			std::string why;
+			if (!stoppable(m_step, why))
+				m_stopped = why;
 			lock.lock();
 			m_busy = false;
 			m_cv.notify_all();
@@ -330,6 +336,7 @@ private:
 	std::mutex m_mutex;
 	std::condition_variable m_cv;
 	bool m_go = false, m_busy = false, m_quit = false;
+	std::optional<std::string> m_stopped;
 };
 
 /* ─── The control panel ────────────────────────────────────────────────── */
@@ -784,6 +791,9 @@ struct Core {
 	LibretroGraphics graphics;
 	std::string system_dir, save_dir;
 	bool context_ready = false;
+	/* The game stopped on an error (game_stopped): nothing runs until it is
+	 * reset or closed */
+	bool failed = false;
 	std::vector<int16_t> mixed;
 	/* The frame's sound mixed into mixed, not yet handed to the frontend
 	 * (hand_frame_sound), with its channel count */
@@ -1012,6 +1022,67 @@ write_if_changed(const fs::path &path, const std::string &text)
 	}
 }
 
+void
+stop_rumble()
+{
+	for (unsigned player = 0; player < 2; player++)
+		if (core->set_rumble && core->rumbling[player]) {
+			core->set_rumble(player, RETRO_RUMBLE_STRONG, 0);
+			core->set_rumble(player, RETRO_RUMBLE_WEAK, 0);
+			core->rumbling[player] = 0;
+		}
+}
+
+/* The machine or its drawing cannot go on: the player told why, the last
+ * picture stays and RetroArch goes on. What the board keeps is not written,
+ * as when the desktop Odin stops. */
+void
+game_stopped(const std::string &why)
+{
+	const bool loaded = core && (core->board || core->gaelco);
+	std::string line = why;
+
+	std::replace(line.begin(), line.end(), '\n', ' ');
+	log(RETRO_LOG_ERROR, "the game stopped: %s\n", line.c_str());
+	message("Odin stopped: " + line + (loaded ? " - Restart or close the game" : ""), 600);
+	if (!core)
+		return;
+	core->failed = true;
+	/* The board may wait for the drawing that stopped */
+	core->screen.set_drawing(false);
+	core->board_thread.stop();
+	core->frame_pending = core->scene_fresh = core->sound_mixed = false;
+	stop_rumble();
+	/* Left as it stopped, in the middle of anything: not safe to destroy.
+	 * The Gaelco boards only stop in their drawing, outside the board. */
+	static_cast<void>(core->board.release());
+}
+
+/* The work done, or the game stopped */
+template <class Work>
+bool
+guarded(Work &&work)
+{
+	std::string why;
+
+	if (stoppable(work, why))
+		return true;
+	game_stopped(why);
+	return false;
+}
+
+/* The board at rest between two frames; whether it can go on */
+bool
+wait_board()
+{
+	if (core->board_thread.running()) {
+		core->board_thread.wait();
+		if (const std::optional<std::string> why = core->board_thread.stopped())
+			game_stopped(*why);
+	}
+	return !core->failed;
+}
+
 /* saves/odin; saves/Odin where the frontend already keeps each core's saves
  * in a folder of the core's name */
 fs::path
@@ -1095,6 +1166,8 @@ create_drawing()
 void
 create_renderer()
 {
+	if (core && core->failed)
+		return;
 	if (core && core->gaelco) {
 		create_drawing();
 		return;
@@ -1159,7 +1232,7 @@ context_reset_vk()
 	if (!core)
 		return;
 	core->context_ready = true;
-	create_renderer();
+	guarded(create_renderer);
 }
 
 void
@@ -1181,7 +1254,7 @@ context_reset()
 	if (!core)
 		return;
 	core->context_ready = true;
-	create_renderer();
+	guarded(create_renderer);
 }
 
 void
@@ -1199,12 +1272,11 @@ context_destroy()
 	/* The board's thread may be running a frame, which tells the screen
 	 * (and so the renderer) what it writes: done first, and the frame it
 	 * ran is not drawn on the renderer of the next context */
-	if (core->board_thread.running())
-		core->board_thread.wait();
+	wait_board();
 	core->frame_pending = false;
 	core->sound_mixed = false;
-	core->screen.renderer.reset();
-	core->own.reset();
+	guarded([] { core->screen.renderer.reset(); });
+	guarded([] { core->own.reset(); });
 	core->context_ready = false;
 	if (api == Api::VULKAN)
 		vk_destroy_device();
@@ -1257,9 +1329,13 @@ vk_create_device2(retro_vulkan_context *context, VkInstance instance, VkPhysical
 {
 	std::string why;
 
-	vk_card = vk::Context::make_libretro(
-		gipa, instance, gpu, surface,
-		[&](VkPhysicalDevice chosen, const VkDeviceCreateInfo &info) { return wrapper(chosen, opaque, &info); }, why);
+	const bool made = guarded([&] {
+		vk_card = vk::Context::make_libretro(
+			gipa, instance, gpu, surface,
+			[&](VkPhysicalDevice chosen, const VkDeviceCreateInfo &info) { return wrapper(chosen, opaque, &info); }, why);
+	});
+	if (!made)
+		return false;
 	if (!vk_card) {
 		log(RETRO_LOG_ERROR, "Vulkan: %s\n", why.c_str());
 		return false;
@@ -1312,7 +1388,8 @@ vk_create_device(retro_vulkan_context *context, VkInstance instance, VkPhysicalD
 	};
 	std::string why;
 
-	vk_card = vk::Context::make_libretro(gipa, instance, gpu, surface, create, why);
+	if (!guarded([&] { vk_card = vk::Context::make_libretro(gipa, instance, gpu, surface, create, why); }))
+		return false;
 	if (!vk_card) {
 		log(RETRO_LOG_ERROR, "Vulkan: %s\n", why.c_str());
 		return false;
@@ -1332,9 +1409,9 @@ vk_destroy_device()
 {
 	log(RETRO_LOG_INFO, "Vulkan: the device goes\n");
 	if (core)
-		core->screen.renderer.reset();
-	vk_destroy_outputs();
-	vk_card.reset();
+		guarded([] { core->screen.renderer.reset(); });
+	guarded(vk_destroy_outputs);
+	guarded([] { vk_card.reset(); });
 	vk_iface = nullptr;
 }
 
@@ -1871,7 +1948,8 @@ run_gaelco()
 		draw_gaelco();
 		return;
 	}
-	core->board_thread.wait();
+	if (!wait_board())
+		return;
 	const bool pending = core->frame_pending;
 
 	if (pending)
@@ -1990,12 +2068,9 @@ retro_set_controller_port_device(unsigned port, unsigned device)
 		core->panel.describe();
 }
 
-RETRO_API bool
-retro_load_game(const retro_game_info *info)
+static bool
+load_game(const retro_game_info *info)
 {
-	if (!info || !info->path)
-		return false;
-
 	core = std::make_unique<Core>();
 	state_size = 0;
 	const char *dir = nullptr;
@@ -2148,6 +2223,20 @@ retro_load_game(const retro_game_info *info)
 	return true;
 }
 
+RETRO_API bool
+retro_load_game(const retro_game_info *info)
+{
+	bool loaded = false;
+
+	if (!info || !info->path)
+		return false;
+	if (!guarded([&] { loaded = load_game(info); })) {
+		core.reset();
+		return false;
+	}
+	return loaded;
+}
+
 RETRO_API bool retro_load_game_special(unsigned, const retro_game_info *, size_t) { return false; }
 
 RETRO_API void
@@ -2159,21 +2248,21 @@ retro_unload_game(void)
 	show_sound_options(nullptr);
 	show_gaelco3d_options(false);
 	audio_multi = {};
-	for (unsigned player = 0; player < 2; player++)
-		if (core->set_rumble && core->rumbling[player]) {
-			core->set_rumble(player, RETRO_RUMBLE_STRONG, 0);
-			core->set_rumble(player, RETRO_RUMBLE_WEAK, 0);
-		}
+	stop_rumble();
+	wait_board();
 	core->board_thread.stop();
-	if (core->board)
-		core->board->power_off();
-	if (core->gaelco)
-		core->gaelco->power_off();
+	if (!core->failed)
+		guarded([] {
+			if (core->board)
+				core->board->power_off();
+			if (core->gaelco)
+				core->gaelco->power_off();
+		});
 	/* The renderer's images may still be read by the frontend's frames */
 	if (api == Api::VULKAN && vk_card)
 		vk_card->fn().vkDeviceWaitIdle(vk_card->device());
-	core->screen.renderer.reset();
-	core->own.reset();
+	guarded([] { core->screen.renderer.reset(); });
+	guarded([] { core->own.reset(); });
 	core.reset();
 }
 
@@ -2182,15 +2271,6 @@ SaveFolder
 game_saves()
 {
 	return SaveFolder((odin_saves() / core->game->name).string());
-}
-
-/* The board at rest between two frames: its thread, if it has one, done
- * with the frame it runs (which stays to be drawn: frame_pending) */
-static void
-board_at_rest()
-{
-	if (core && core->board_thread.running())
-		core->board_thread.wait();
 }
 
 RETRO_API unsigned retro_get_region(void) { return RETRO_REGION_NTSC; }
@@ -2212,13 +2292,9 @@ log_speed(unsigned frame)
 	}
 }
 
-RETRO_API void
-retro_run(void)
+static void
+run_game()
 {
-	if (!core || (!core->board && !core->gaelco))
-		return;
-	if (input_poll_cb)
-		input_poll_cb();
 	core->panel.poll();
 	if (core->gaelco) {
 		if (!core->own && core->context_ready)
@@ -2281,7 +2357,8 @@ retro_run(void)
 		 * sound mixed before the next frame clears it; then the next frame
 		 * runs on the thread while this one's sound is handed over and it
 		 * is drawn */
-		core->board_thread.wait();
+		if (!wait_board())
+			return;
 		const bool pending = core->frame_pending;
 
 		if (pending) {
@@ -2306,16 +2383,37 @@ retro_run(void)
 }
 
 RETRO_API void
-retro_reset(void)
+retro_run(void)
 {
+	if (!core || (!core->board && !core->gaelco && !core->failed))
+		return;
+	if (input_poll_cb)
+		input_poll_cb();
+	if (!core->failed)
+		guarded(run_game);
+	/* The last picture again */
+	if (core->failed)
+		video_cb(nullptr, core->shown_w ? core->shown_w : Renderer::WIDTH,
+		         core->shown_h ? core->shown_h : Renderer::HEIGHT, 0);
+}
+
+static void
+reset_game()
+{
+	const bool failed = !wait_board();
+
 	/* As the desktop's Reset (Ended::RESTART, a new run_game): a new board,
 	 * not the old one's reset, which left the I/O board unseen (I/O BD IS
 	 * NOT CONNECTED TO GAME BD in Planet Harriers, NNshi) */
-	if (core && core->gaelco) {
+	if (core->gaelco) {
 		/* A new Gaelco board, its settings kept as at a power-off */
 		core->board_thread.stop();
-		core->gaelco->power_off();
+		if (failed)
+			core->own.reset();
+		else
+			core->gaelco->power_off();
 		core->gaelco.reset();
+		core->failed = false;
 		make_gaelco();
 		core->panel.set_game(*core->game);
 		core->frame_pending = core->scene_fresh = core->blanked = core->sound_mixed = false;
@@ -2323,10 +2421,11 @@ retro_reset(void)
 		log(RETRO_LOG_INFO, "reset: the board made again\n");
 		return;
 	}
-	if (!core || !core->board)
+	if (!failed && !core->board)
 		return;
 	core->board_thread.stop();
-	core->board->power_off();
+	if (!failed)
+		core->board->power_off();
 	core->frame_pending = false;
 	core->sound_mixed = false;
 	/* The renderer reads the old board's memory (create_renderer): it goes
@@ -2337,10 +2436,11 @@ retro_reset(void)
 	core->screen.renderer.reset();
 	std::unique_ptr<Hikaru> board = Hikaru::make(*core->game, false);
 	if (!board) {
-		log(RETRO_LOG_ERROR, "reset: the board could not be made again\n");
+		game_stopped("the board could not be made again");
 		return;
 	}
 	core->board = std::move(board);
+	core->failed = false;
 	core->panel.set_game(*core->game);
 	core->board->set_screen(&core->screen);
 	core->board->set_panel(&core->panel);
@@ -2350,6 +2450,13 @@ retro_reset(void)
 		create_renderer();
 	start_board_thread();
 	log(RETRO_LOG_INFO, "reset: the board made again\n");
+}
+
+RETRO_API void
+retro_reset(void)
+{
+	if (core)
+		guarded(reset_game);
 }
 
 /* Save states. The board writes and reads them as files (StateFile,
@@ -2371,13 +2478,15 @@ state_temp()
 std::optional<std::vector<uint8_t>>
 state_bytes()
 {
-	if (!core || (!core->board && !core->gaelco))
+	if (!core || core->failed || (!core->board && !core->gaelco))
 		return std::nullopt;
 	const std::string path = state_temp();
 	std::error_code ec;
 
-	board_at_rest();
-	if (!(core->gaelco ? core->gaelco->save_state(path) : core->board->save_state(path))) {
+	bool saved = false;
+	if (wait_board())
+		guarded([&] { saved = core->gaelco ? core->gaelco->save_state(path) : core->board->save_state(path); });
+	if (!saved) {
 		fs::remove(path, ec);
 		return std::nullopt;
 	}
@@ -2424,7 +2533,7 @@ retro_unserialize(const void *data, size_t size)
 {
 	uint64_t count = 0;
 
-	if (!core || (!core->board && !core->gaelco) || size < STATE_HEADER)
+	if (!core || core->failed || (!core->board && !core->gaelco) || size < STATE_HEADER)
 		return false;
 	std::memcpy(&count, data, STATE_HEADER);
 	if (count > size - STATE_HEADER)
@@ -2437,13 +2546,14 @@ retro_unserialize(const void *data, size_t size)
 		if (!out)
 			return false;
 	}
-	board_at_rest();
-	const bool ok = core->gaelco ? core->gaelco->load_state(path) : core->board->load_state(path);
+	bool ok = false;
+	if (wait_board())
+		guarded([&] { ok = core->gaelco ? core->gaelco->load_state(path) : core->board->load_state(path); });
 	core->frame_pending = core->scene_fresh = false;
 	std::error_code ec;
 
 	fs::remove(path, ec);
-	if (!ok)
+	if (!ok && !core->failed)
 		log(RETRO_LOG_ERROR, "save state: not one of this game and build; the game started again\n");
 	return ok;
 }

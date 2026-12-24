@@ -25,6 +25,7 @@
  * along with Valkyrie.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "odin/common/stop_message.hpp"
 #include "odin/host/gfx/gl_common.hpp"
 
 #include <algorithm>
@@ -98,7 +99,7 @@ compile_shader(GLenum type, const char *text)
 
 		glGetShaderInfoLog(id, sizeof(info), nullptr, info);
 		std::fprintf(stderr, "renderer: could not compile a shader: '%s'\n%s\n", info, text);
-		std::abort();
+		stop_here("OpenGL: could not compile a shader");
 	}
 	return id;
 }
@@ -128,7 +129,7 @@ compile_program(const char *vertex, const char *fragment, bool retrievable, cons
 		glGetProgramInfoLog(id, sizeof(info), nullptr, info);
 		std::fprintf(stderr, "renderer: could not link a program: '%s'\n%s\n%s\n",
 		             info, vertex, fragment);
-		std::abort();
+		stop_here("OpenGL: could not link a program");
 	}
 
 	/* The program keeps its shaders until it goes. */
@@ -147,7 +148,7 @@ uniform(GLuint program, const char *name)
 
 	if (location < 0) {
 		std::fprintf(stderr, "renderer: the uniform '%s' has no location\n", name);
-		std::abort();
+		stop_here("OpenGL: a uniform has no location");
 	}
 	return location;
 }
@@ -169,14 +170,14 @@ check(const char *stage)
 	default:				what = "unknown error"; break;
 	}
 	std::fprintf(stderr, "renderer: OpenGL error (%s) after %s\n", what, stage);
-	std::abort();
+	stop_here((std::string("OpenGL: ") + what + " after " + stage).c_str());
 }
 
 void
 fatal(const char *what)
 {
 	std::fprintf(stderr, "renderer: %s\n", what);
-	std::abort();
+	stop_here(what);
 }
 
 bool

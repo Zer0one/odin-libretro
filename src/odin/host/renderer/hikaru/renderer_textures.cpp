@@ -25,6 +25,7 @@
  * along with Valkyrie.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "odin/common/stop_message.hpp"
 #include "odin/host/renderer/hikaru/renderer_textures.hpp"
 #include "odin/machine/boards/hikaru/hikaru_draw.hpp"
 
@@ -207,7 +208,7 @@ TextureCache::decode(const odin_texhead_t &th, const Level (&levels)[MAX_LEVELS]
 	if (levels[0].x + levels[0].w > BANK_WIDTH || levels[0].y + levels[0].h > BANK_HEIGHT) {
 		std::fprintf(stderr, "renderer: a texture outside its bank: %s\n",
 		             odin_texhead_str(&th));
-		std::abort();
+		stop_here("renderer: a texture outside its bank");
 	}
 
 	/* Read where it lies in the bank; I4, made ABGR4444 first, four
