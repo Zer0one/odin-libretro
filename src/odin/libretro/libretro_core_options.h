@@ -59,17 +59,47 @@ extern "C" {
  */
 
 struct retro_core_option_v2_category option_cats_us[] = {
+   {
+      "system",
+      "System",
+      "How the emulated board runs."
+   },
+   {
+      "video",
+      "Video",
+      "Renderer, resolution, filtering and aspect."
+   },
+   {
+      "audio",
+      "Audio",
+      "Sound boards, woofer and audio thread."
+   },
+   {
+      "input",
+      "Input",
+      "Controller feedback."
+   },
    { NULL, NULL, NULL },
 };
 
 struct retro_core_option_v2_definition option_defs_us[] = {
+   {
+      "odin_threaded",
+      "Threaded Board (Restart)",
+      NULL,
+      "The board runs the next frame on a thread of its own while the frame before is drawn, as the desktop Odin does: faster on most machines, one frame more of latency. Off: each frame is run and drawn in turn.",
+      NULL,
+      "system",
+      { { "enabled", NULL }, { "disabled", NULL }, { NULL, NULL } },
+      "enabled"
+   },
    {
       "odin_renderer",
       "Renderer (Restart)",
       NULL,
       "OpenGL or Vulkan. Automatic takes the one of RetroArch's video driver (glcore or vulkan).",
       NULL,
-      NULL,
+      "video",
       { { "auto", "Automatic" }, { "opengl", "OpenGL" }, { "vulkan", "Vulkan" }, { NULL, NULL } },
       "auto"
    },
@@ -79,7 +109,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The 3D drawn that many times finer than the board's 640x480 screen; the 2D layers stay as they are.",
       NULL,
-      NULL,
+      "video",
       { { "1", "1x (640x480)" }, { "2", "2x (1280x960)" }, { "3", "3x (1920x1440)" }, { "4", "4x (2560x1920)" },
 	    { "5", "5x (3200x2400)" }, { "6", "6x (3840x2880)" }, { NULL, NULL } },
       "1"
@@ -90,9 +120,19 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "How the meshes flat to the screen (the HUD, its text) are drawn above 1x: Snap, their corners on the board's pixels (default); Native, over the pixels they cover there; Raw, as fine as the rest.",
       NULL,
-      NULL,
+      "video",
       { { "snap", "Snap" }, { "native", "Native" }, { "raw", "Raw" }, { NULL, NULL } },
       "snap"
+   },
+   {
+      "odin_anisotropy",
+      "Anisotropic Filtering",
+      NULL,
+      "Of the texture filter; Off as on the board.",
+      NULL,
+      "video",
+      { { "1", "Off" }, { "2", "2x" }, { "4", "4x" }, { "8", "8x" }, { "16", "16x" }, { NULL, NULL } },
+      "1"
    },
    {
       "odin_widescreen",
@@ -100,7 +140,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The main view widened to 16:9 past the cabinet's 4:3 screen, as the desktop's Aspect Wide: the game draws more at the sides, its 2D stays in the middle. Only for the games it works with; the others stay 4:3.",
       NULL,
-      NULL,
+      "video",
       { { "disabled", "Disabled" }, { "enabled", "Enabled" }, { NULL, NULL } },
       "disabled"
    },
@@ -110,7 +150,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The Gaelco 3D games (Speed Up, Surf Planet, Radikal Bikers, Football Power) draw an interlaced picture: One Picture, each field shown as a whole picture; Both Fields, the two fields kept on their own lines, as the board keeps them.",
       NULL,
-      NULL,
+      "video",
       { { "one", "One Picture" }, { "both", "Both Fields" }, { NULL, NULL } },
       "one"
    },
@@ -120,29 +160,19 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The Gaelco 3D games above 1x or with Widescreen: Fine, each polygon drawn to its own outline; Wide, half a board pixel wider on every side, as the board's own coarser pixels cover them.",
       NULL,
-      NULL,
+      "video",
       { { "fine", "Fine" }, { "wide", "Wide" }, { NULL, NULL } },
       "fine"
    },
    {
-      "odin_threaded",
-      "Threaded Board (Restart)",
+      "odin_audio_thread",
+      "Audio Thread (Restart)",
       NULL,
-      "The board runs the next frame on a thread of its own while the frame before is drawn, as the desktop Odin does: faster on most machines, one frame more of latency. Off: each frame is run and drawn in turn.",
+      "The sound handed to RetroArch's audio thread as the board makes it, instead of in each frame: RetroArch then plays what is buffered while a frame takes long (a shader compiled), where the frames' own sound would stutter. Off by default.",
       NULL,
-      NULL,
-      { { "enabled", NULL }, { "disabled", NULL }, { NULL, NULL } },
-      "enabled"
-   },
-   {
-      "odin_rumble",
-      "Rumble",
-      NULL,
-      "The pads shake as the cabinet does: its rumble outputs, the vibration device the optional sound board drives (Star Wars Racer Arcade) and the shocks of the steering wheel (NASCAR Arcade), as the desktop Odin shakes a gamepad. Large Motor Only leaves the small motor still, for a pad where the shocks of the wheel are too much on it.",
-      NULL,
-      NULL,
-      { { "enabled", NULL }, { "large", "Large Motor Only" }, { "disabled", NULL }, { NULL, NULL } },
-      "enabled"
+      "audio",
+      { { "disabled", NULL }, { "enabled", NULL }, { NULL, NULL } },
+      "disabled"
    },
    {
       "odin_pharrier_sound_mode",
@@ -150,7 +180,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Planet Harriers has an optional sound board: Main, the main board alone; Both, the two mixed, the optional one at Optional Board Level; 4.0, as the desktop's Quad: four channels, the main board in the front speakers, the optional one in the rear at Optional Board Level (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Optional Only, the optional board alone.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Optional Only" }, { NULL, NULL } },
       "mix"
    },
@@ -160,7 +190,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The optional sound board of Planet Harriers against the main one, with Sound Mode Both.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -170,7 +200,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Star Wars Racer Arcade has an optional sound board: Main, the main board alone; Both, the two mixed, the optional one at Optional Board Level; 4.0, as the desktop's Quad: four channels, the main board in the front speakers, the optional one in the rear at Optional Board Level (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Optional Only, the optional board alone.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Optional Only" }, { NULL, NULL } },
       "mix"
    },
@@ -180,7 +210,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The optional sound board of Star Wars Racer Arcade against the main one, with Sound Mode Both.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -190,7 +220,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "NASCAR Arcade has an optional sound board: Main, the main board alone; Both, the two mixed, the optional one at Optional Board Level; 4.0, as the desktop's Quad: four channels, the main board in the front speakers, the optional one in the rear at Optional Board Level (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Optional Only, the optional board alone.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Optional Only" }, { NULL, NULL } },
       "mix"
    },
@@ -200,7 +230,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The optional sound board of NASCAR Arcade against the main one, with Sound Mode Both or 4.0: -24 dB to 0 dB (its engines are loud).",
       NULL,
-      NULL,
+      "audio",
       { { "-24", "-24 dB" }, { "-23", "-23 dB" }, { "-22", "-22 dB" }, { "-21", "-21 dB" }, { "-20", "-20 dB" }, { "-19", "-19 dB" }, { "-18", "-18 dB" }, { "-17", "-17 dB" }, { "-16", "-16 dB" }, { "-15", "-15 dB" }, { "-14", "-14 dB" }, { "-13", "-13 dB" }, { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { NULL, NULL } },
       "-12"
    },
@@ -210,7 +240,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "ATV Track has a woofer, fed by the board's second pair of channels: Main, the speakers alone; Both, the woofer's lows mixed in at Woofer Level, as the desktop plays it; 4.0, four channels, the speakers in front and the woofer's channel in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Woofer Only, the woofer alone: its channel's lows below Woofer Cutoff.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Woofer Only" }, { NULL, NULL } },
       "mix"
    },
@@ -220,7 +250,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The woofer of ATV Track against the speakers, with Sound Mode Both, 4.0 or Woofer Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -230,7 +260,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer's channel played with Sound Mode Both and Woofer Only: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -240,7 +270,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Gaelco Football has a woofer, fed by the board's second pair of channels: Main, the speakers alone; Both, the woofer's lows mixed in at Woofer Level, as the desktop plays it; 4.0, four channels, the speakers in front and the woofer's channel in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Woofer Only, the woofer alone: its channel's lows below Woofer Cutoff.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Woofer Only" }, { NULL, NULL } },
       "mix"
    },
@@ -250,7 +280,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The woofer of Gaelco Football against the speakers, with Sound Mode Both, 4.0 or Woofer Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -260,7 +290,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer's channel played with Sound Mode Both and Woofer Only: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -270,7 +300,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Smashing Drive has a woofer, fed by the board's second pair of channels: Main, the speakers alone; Both, the woofer's lows mixed in at Woofer Level, as the desktop plays it; 4.0, four channels, the speakers in front and the woofer's channel in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Woofer Only, the woofer alone: its channel's lows below Woofer Cutoff.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Woofer Only" }, { NULL, NULL } },
       "mix"
    },
@@ -280,7 +310,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The woofer of Smashing Drive against the speakers, with Sound Mode Both, 4.0 or Woofer Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -290,7 +320,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer's channel played with Sound Mode Both and Woofer Only: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -300,7 +330,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Radikal Bikers has a woofer, fed by the board's second pair of channels: Main, the speakers alone; Both, the woofer's lows mixed in at Woofer Level, as the desktop plays it; 4.0, four channels, the speakers in front and the woofer's channel in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Woofer Only, the woofer alone: its channel's lows below Woofer Cutoff.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Woofer Only" }, { NULL, NULL } },
       "mix"
    },
@@ -310,7 +340,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The woofer of Radikal Bikers against the speakers, with Sound Mode Both, 4.0 or Woofer Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -320,7 +350,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer's channel played with Sound Mode Both and Woofer Only: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -330,7 +360,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Football Power has a woofer, fed by the board's second pair of channels: Main, the speakers alone; Both, the woofer's lows mixed in at Woofer Level, as the desktop plays it; 4.0, four channels, the speakers in front and the woofer's channel in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Woofer Only, the woofer alone: its channel's lows below Woofer Cutoff.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Woofer Only" }, { NULL, NULL } },
       "mix"
    },
@@ -340,7 +370,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The woofer of Football Power against the speakers, with Sound Mode Both, 4.0 or Woofer Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -350,7 +380,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer's channel played with Sound Mode Both and Woofer Only: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -360,7 +390,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Surf Planet has a woofer, fed by the board's second pair of channels: Main, the speakers alone; Both, the woofer's lows mixed in at Woofer Level, as the desktop plays it; 4.0, four channels, the speakers in front and the woofer's channel in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Woofer Only, the woofer alone: its channel's lows below Woofer Cutoff.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Woofer Only" }, { NULL, NULL } },
       "mix"
    },
@@ -370,7 +400,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The woofer of Surf Planet against the speakers, with Sound Mode Both, 4.0 or Woofer Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -380,7 +410,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer's channel played with Sound Mode Both and Woofer Only: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -390,7 +420,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Rolling Extreme has a woofer, fed by the board's second pair of channels: Main, the speakers alone; Both, the woofer's lows mixed in at Woofer Level, as the desktop plays it; 4.0, four channels, the speakers in front and the woofer's channel in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Woofer Only, the woofer alone: its channel's lows below Woofer Cutoff.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Woofer Only" }, { NULL, NULL } },
       "mix"
    },
@@ -400,7 +430,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The woofer of Rolling Extreme against the speakers, with Sound Mode Both, 4.0 or Woofer Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -410,7 +440,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer's channel played with Sound Mode Both and Woofer Only: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -420,7 +450,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "Speed Up has speakers in its seat, with the woofer under it: Main, the front speakers alone; Both, the seat mixed in at Seat Level, as the desktop plays it; 4.0, four channels, the front speakers in front and the seat in the rear (RetroArch folds them for stereo; a RetroArch without multi-channel sound gets Both); Seat Only, the seat alone.",
       NULL,
-      NULL,
+      "audio",
       { { "main", "Main" }, { "mix", "Both" }, { "quad", "4.0" }, { "option", "Seat Only" }, { NULL, NULL } },
       "mix"
    },
@@ -430,7 +460,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The seat of Speed Up against the front speakers, with Sound Mode Both, 4.0 or Seat Only.",
       NULL,
-      NULL,
+      "audio",
       { { "-12", "-12 dB" }, { "-11", "-11 dB" }, { "-10", "-10 dB" }, { "-9", "-9 dB" }, { "-8", "-8 dB" }, { "-7", "-7 dB" }, { "-6", "-6 dB" }, { "-5", "-5 dB" }, { "-4", "-4 dB" }, { "-3", "-3 dB" }, { "-2", "-2 dB" }, { "-1", "-1 dB" }, { "0", "0 dB" }, { "1", "+1 dB" }, { "2", "+2 dB" }, { "3", "+3 dB" }, { "4", "+4 dB" }, { "5", "+5 dB" }, { "6", "+6 dB" }, { "7", "+7 dB" }, { "8", "+8 dB" }, { "9", "+9 dB" }, { "10", "+10 dB" }, { "11", "+11 dB" }, { "12", "+12 dB" }, { NULL, NULL } },
       "0"
    },
@@ -440,7 +470,7 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The lows of the woofer in the seat: below that many Hz, or all of it (Off).",
       NULL,
-      NULL,
+      "audio",
       { { "80", "80 Hz" }, { "120", "120 Hz" }, { "160", "160 Hz" }, { "200", "200 Hz" }, { "off", "Off" }, { NULL, NULL } },
       "120"
    },
@@ -450,29 +480,19 @@ struct retro_core_option_v2_definition option_defs_us[] = {
       NULL,
       "The volume Smashing Drive is set to at each power-on, as an operator would with VOLUME - and VOLUME + (the board keeps none of its own at first).",
       NULL,
-      NULL,
+      "audio",
       { { "0", "0" }, { "25", "25" }, { "50", "50" }, { "75", "75" }, { "96", "96" }, { NULL, NULL } },
       "75"
    },
    {
-      "odin_anisotropy",
-      "Anisotropic Filtering",
+      "odin_rumble",
+      "Rumble",
       NULL,
-      "Of the texture filter; Off as on the board.",
+      "The pads shake as the cabinet does: its rumble outputs, the vibration device the optional sound board drives (Star Wars Racer Arcade) and the shocks of the steering wheel (NASCAR Arcade), as the desktop Odin shakes a gamepad. Large Motor Only leaves the small motor still, for a pad where the shocks of the wheel are too much on it.",
       NULL,
-      NULL,
-      { { "1", "Off" }, { "2", "2x" }, { "4", "4x" }, { "8", "8x" }, { "16", "16x" }, { NULL, NULL } },
-      "1"
-   },
-   {
-      "odin_audio_thread",
-      "Audio Thread (Restart)",
-      NULL,
-      "The sound handed to RetroArch's audio thread as the board makes it, instead of in each frame: RetroArch then plays what is buffered while a frame takes long (a shader compiled), where the frames' own sound would stutter. Off by default.",
-      NULL,
-      NULL,
-      { { "disabled", NULL }, { "enabled", NULL }, { NULL, NULL } },
-      "disabled"
+      "input",
+      { { "enabled", NULL }, { "large", "Large Motor Only" }, { "disabled", NULL }, { NULL, NULL } },
+      "enabled"
    },
    { NULL, NULL, NULL, NULL, NULL, NULL, {{0}}, NULL },
 };

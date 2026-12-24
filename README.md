@@ -53,6 +53,8 @@ A control the game list gives inputs of the gamepad takes those, as the desktop 
 
 ## Core options
 
+The options are grouped in four categories: System (Threaded Board), Video, Audio and Input (Rumble).
+
 - **Renderer** (Restart): Automatic (default), OpenGL where RetroArch's video driver is an OpenGL one and Vulkan for any other; OpenGL; Vulkan. When RetroArch cannot give the one asked for, the core runs on the other with a notice.
 - **Internal Resolution**: 1x (640x480) to 6x (3840x2880), on the fly.
 - **HUD at Higher Resolutions**: Snap (default), Native or Raw.
