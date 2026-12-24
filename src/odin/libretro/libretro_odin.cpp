@@ -1012,11 +1012,22 @@ write_if_changed(const fs::path &path, const std::string &text)
 	}
 }
 
+/* saves/odin; saves/Odin where the frontend already keeps each core's saves
+ * in a folder of the core's name */
+fs::path
+odin_saves()
+{
+	const fs::path saves = fs::path(core->save_dir);
+	std::string folder = saves.filename().string();
+	std::transform(folder.begin(), folder.end(), folder.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+	return folder == "odin" ? saves : saves / "odin";
+}
+
 /* The mesh programs of the game, as the desktop's find_program_lists lays
  * them out: the list Odin comes with (system/odin/shaders/<game>.txt), the
  * one kept for the player, which the renderer adds to as the game draws
- * (system/odin/cache/shaders/<game>.txt), and the folder of the programs
- * the driver made (system/odin/cache/programs) */
+ * (saves/odin/cache/shaders/<game>.txt), and the folder of the programs
+ * the driver made (saves/odin/cache/programs) */
 void
 program_lists(const std::string &game, Renderer::Options &looks)
 {
@@ -1029,6 +1040,7 @@ program_lists(const std::string &game, Renderer::Options &looks)
 		      { "atvtrack", odin_shaders_atvtrack }, { "gfootbal", odin_shaders_gfootbal },
 		      { "smashdrv", odin_shaders_smashdrv } };
 	const fs::path odin = fs::path(core->system_dir) / "odin";
+	const fs::path cache = odin_saves() / "cache";
 	std::error_code ec;
 	/* A version of a game (airtrixo) draws as its parent does */
 	const std::string parent = core->game->parent.empty() ? game : core->game->parent;
@@ -1039,10 +1051,10 @@ program_lists(const std::string &game, Renderer::Options &looks)
 			write_if_changed(path, seed.text);
 			looks.programs_seed = path.string();
 		}
-	fs::create_directories(odin / "cache" / "shaders", ec);
-	fs::create_directories(odin / "cache" / "programs", ec);
-	looks.programs_kept = (odin / "cache" / "shaders" / (game + ".txt")).string();
-	looks.programs_made = (odin / "cache" / "programs").string();
+	fs::create_directories(cache / "shaders", ec);
+	fs::create_directories(cache / "programs", ec);
+	looks.programs_kept = (cache / "shaders" / (game + ".txt")).string();
+	looks.programs_made = (cache / "programs").string();
 }
 
 /* The Neon 250's drawing of a Gaelco game, as the desktop's
@@ -2165,15 +2177,11 @@ retro_unload_game(void)
 	core.reset();
 }
 
-/* saves/odin/<game>; saves/Odin/<game> where the frontend already keeps
- * each core's saves in a folder of the core's name */
+/* saves/odin/<game> (odin_saves) */
 SaveFolder
 game_saves()
 {
-	const fs::path saves = fs::path(core->save_dir);
-	std::string folder = saves.filename().string();
-	std::transform(folder.begin(), folder.end(), folder.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-	return SaveFolder(((folder == "odin" ? saves : saves / "odin") / core->game->name).string());
+	return SaveFolder((odin_saves() / core->game->name).string());
 }
 
 /* The board at rest between two frames: its thread, if it has one, done
